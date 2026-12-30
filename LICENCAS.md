@@ -25,3 +25,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Leitor de texto (Tesseract)
+
+Tesseract.js, tesseract.js-core e os dados `eng`: Apache License 2.0, texto completo em `leitor/LICENSE-tesseract.txt`.

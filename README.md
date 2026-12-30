@@ -6,7 +6,7 @@ App de Treino, Nutrição, Sono e Evolução, em português e inglês. Uma pági
 - `sw.js`: guarda o app para abrir sem internet. A cada versão nova, subir o número de `VERSION`.
 - `manifest.webmanifest` e `icons/`: nome e ícone na tela de início.
 
-A leitura do print do sono ainda não funciona aqui: o campo fica desligado, com aviso. Dá para registrar a noite em "Dormi sem relógio".
+O print do sono (tela Sono do app Saúde, no Dia) é lido no próprio aparelho por `leitor/`: a imagem não é enviada a nenhum serviço, e nada é salvo se os números não fecharem com o total e com o gráfico.
 
 ## Créditos
 
@@ -27,3 +27,7 @@ Os modelos adaptados (os dois blocos de dados em `DADOS_B`, em `index.html`) e a
 ### Tabela de exercícios e músculos
 
 Adaptada de [muscle-map](https://github.com/founden-bot/muscle-map) 1.2.2, licença MIT, feita sobre o [free-exercise-db](https://github.com/yuhonas/free-exercise-db), Unlicense. O texto da licença MIT está em `LICENCAS.md`.
+
+### Leitor de texto
+
+[Tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0, com tesseract.js-core e os dados de idioma do Tesseract (`eng`), licença Apache 2.0, em `leitor/`. `leitor/leitor.js` é deste app.
