@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir sem internet.
 // Ao publicar uma versão nova, suba o número de VERSION.
-const VERSION = 'fisico-v2';
+const VERSION = 'fisico-v3';
 const ASSETS = ['./', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/cinzel-latin.woff2', './fonts/cinzel-latin-ext.woff2',

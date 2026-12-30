@@ -6,7 +6,7 @@ App de Treino, Nutrição, Sono e Evolução, em português e inglês. Uma pági
 - `sw.js`: guarda o app para abrir sem internet. A cada versão nova, subir o número de `VERSION`.
 - `manifest.webmanifest` e `icons/`: nome e ícone na tela de início.
 
-A leitura do print do sono ainda não funciona aqui: o campo fica desligado, com aviso.
+A leitura do print do sono ainda não funciona aqui: o campo fica desligado, com aviso. Dá para registrar a noite em "Dormi sem relógio".
 
 ## Créditos
 
@@ -14,3 +14,16 @@ A leitura do print do sono ainda não funciona aqui: o campo fica desligado, com
 - Mosaico de Tabgha: foto de Berthold Werner, domínio público, Wikimedia Commons.
 - Escada de Jacó: William Blake, domínio público.
 - Letras Cinzel, Cormorant Garamond e Inter: licença SIL OFL 1.1, em `fonts/`.
+- As outras imagens foram criadas com IA para este app.
+
+### Corpo em 3D
+
+O corpo, o coração e os pulmões dos bonecos e a figura da página Água são adaptados de [Z-Anatomy, The libre 3D atlas of anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), baseado em BodyParts3D, © The Database Center for Life Science, licensed under [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Os arquivos vieram do pacote `@authorod/svitylo-3d-anatomy-data` 1.2.0.
+
+O que mudou: só músculos, coração e pulmões; malha simplificada, metade do corpo espelhada, músculos agrupados por região, cores novas e uma imagem parada para a página Água.
+
+Os modelos adaptados (os dois blocos de dados em `DADOS_B`, em `index.html`) e a figura da página Água seguem a licença CC BY-SA 4.0: podem ser copiados e adaptados com o mesmo crédito e a mesma licença.
+
+### Tabela de exercícios e músculos
+
+Adaptada de [muscle-map](https://github.com/founden-bot/muscle-map) 1.2.2, licença MIT, feita sobre o [free-exercise-db](https://github.com/yuhonas/free-exercise-db), Unlicense. O texto da licença MIT está em `LICENCAS.md`.
