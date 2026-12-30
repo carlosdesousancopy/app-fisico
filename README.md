@@ -1,6 +1,6 @@
 # App Físico
 
-App de Treino, Nutrição, Sono e Evolução, em português e inglês. Uma página só, sem servidor: os registros ficam no aparelho de quem usa. No primeiro uso, digite seu peso e sua meta em Nutrição › Peso.
+App de Treino, Nutrição, Sono e Evolução, em português e inglês. Uma página só, sem servidor: os registros ficam no aparelho de quem usa e, com uma chave salva em Evolução › Dados, também num repositório particular do GitHub que junta os aparelhos (`base.js`). Nenhum registro nem chave entra neste repositório. No primeiro uso, digite seu peso e sua meta em Nutrição › Peso.
 
 - `index.html`: o app inteiro.
 - `sw.js`: guarda o app para abrir sem internet. A cada versão nova, subir o número de `VERSION`.

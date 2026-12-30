@@ -789,16 +789,21 @@ html[lang=en] .sinfo h4 small{display:none}.sinfo{border-left:3px solid var(--do
     </div>
     <div class="tpanel epan" id="ep-dados">
     <div class="box sync-box"><h3>Base de dados</h3>
-      <p class="sub" id="sync-st">Desligada. Seus registros estão só neste aparelho.</p>
-      <p class="sub" id="sync-pend"></p>
-      <div class="acts2"><button type="button" class="mini-btn" id="sync-go" disabled>Enviar agora</button><span class="sub" id="sync-ok"></span></div>
+      <p class="sub">Guarda os registros na sua pasta particular do GitHub e junta iPhone, iPad e computador. Este aparelho continua com a cópia dele.</p>
+      <p class="sub" id="sync-st" role="status">Desligada. Seus registros estão só neste aparelho.</p>
+      <p class="sub" id="sync-quando"></p>
+      <div id="sync-on" hidden><div class="acts2"><button type="button" class="mini-btn" id="sync-go">Enviar agora</button><button type="button" class="mini-btn" id="sync-sai">Tirar a chave</button></div></div>
+      <div id="sync-off"><label for="sync-key">Chave do GitHub</label><input id="sync-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..."><div class="acts2"><button type="button" class="mini-btn" id="sync-liga">Salvar chave e ligar</button></div></div>
     </div>
     <div class="expo"><button type="button" id="exp-open" class="mini-btn">Exportar dados</button>
-      <div id="exp-box" hidden><p class="sub">Seus dados em formato JSON, para levar a uma base de dados no futuro.</p><textarea id="exp-text" readonly rows="8"></textarea><div class="acts2"><button type="button" class="mini-btn" id="exp-copy">Copiar</button><span class="sub" id="exp-ok"></span></div></div></div>
+      <div id="exp-box" hidden><p class="sub">Uma cópia dos seus registros em texto, para guardar ou levar a outro aparelho.</p><textarea id="exp-text" readonly rows="8"></textarea><div class="acts2"><button type="button" class="mini-btn" id="exp-copy">Copiar</button><span class="sub" id="exp-ok"></span></div></div>
+      <button type="button" id="imp-open" class="mini-btn">Importar dados</button>
+      <div id="imp-box" hidden><p class="sub">Cole aqui o texto do Exportar dados. Só acrescenta: nada daqui é apagado nem trocado.</p><textarea id="imp-text" rows="6" aria-label="Texto do Exportar dados"></textarea><div class="acts2"><button type="button" class="mini-btn" id="imp-go">Juntar aos meus registros</button><span class="sub" id="imp-ok" role="status"></span></div></div></div>
       <p class="sub cred"><b>Crédito do corpo</b><br><span>Corpo, coração e pulmões dos bonecos e da página Água adaptados de</span> <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a>), <span>baseado no BodyParts3D, © The Database Center for Life Science</span> (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0</a>). <span>A imagem e os modelos adaptados seguem a licença CC BY-SA 4.0.</span></p>
     </div>
   </div>
 </section>
+<script src="base.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -943,62 +948,54 @@ const Store=(()=>{
  const KEY="fisico:v1";let st={schema:1,records:[]};
  const dayKey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  const uid=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
- const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}try{document.dispatchEvent(new Event("fisico:change"))}catch(_){}};
+ const grava=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}};
+ const save=()=>{grava();if(BD){BD.mudou();delete st.apagados}try{document.dispatchEvent(new Event("fisico:change"))}catch(_){}};
+ let BD=null;
  try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.records))st=p}}catch(_){}
  const add=(type,data,o={})=>{const r={id:o.id||uid(),type,at:new Date().toISOString(),date:o.date||dayKey(),data};st.records.push(r);save();return r};
  const find=(type,pred=()=>true)=>st.records.filter(r=>r.type===type&&pred(r));
  const upsert=(type,match,data,o={})=>{const date=o.date||dayKey();const r=st.records.find(x=>x.type===type&&x.date===date&&match(x));
   if(r){Object.assign(r.data,data);r.at=new Date().toISOString();save();return r}return add(type,data,{date})};
- const remove=id=>{st.records=st.records.filter(r=>r.id!==id);save()};
+ const remove=id=>{st.records=st.records.filter(r=>r.id!==id);(st.apagados||=[]).push(id);save()};
  try{const old=JSON.parse(localStorage.getItem("fisico-reps")||"null");if(old&&!localStorage.getItem(KEY+":mig-reps")){Object.entries(old).forEach(([i,v])=>{const e=PLAN.library.exampleWorkout[+i];if(e&&v!=="")add("workout.set",{exercise:e.exercise,sets:e.sets,reps:e.reps,unit:e.unit,target:e.sets*e.reps,done:+v,checked:false,migrated:true})});localStorage.setItem(KEY+":mig-reps","1")}}catch(_){}
  try{const old=JSON.parse(localStorage.getItem("fisico-flex-log")||"null");if(Array.isArray(old)&&!localStorage.getItem(KEY+":mig-flex")){old.forEach(([d,n])=>add("pushups.daily",{target:PLAN.targets.pushupsDaily,done:+n,migrated:true},{date:d}));localStorage.setItem(KEY+":mig-flex","1")}}catch(_){}
  let dbp=null;const mem=new Map();
  const idb=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open("fisico-uploads",1);r.onupgradeneeded=()=>r.result.createObjectStore("files",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
  const putFile=async(id,blob)=>{try{const db=await idb();await new Promise((res,rej)=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").put({id,blob});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}catch(_){mem.set(id,blob)}};
- const getFile=async id=>{if(mem.has(id))return mem.get(id);try{const db=await idb();return await new Promise(res=>{const q=db.transaction("files").objectStore("files").get(id);q.onsuccess=()=>res(q.result&&(q.result.blob||q.result));q.onerror=()=>res(null)})}catch(_){return null}};
+ const aqui=async id=>{if(mem.has(id))return mem.get(id);try{const db=await idb();return await new Promise(res=>{const q=db.transaction("files").objectStore("files").get(id);q.onsuccess=()=>res(q.result&&(q.result.blob||q.result)||null);q.onerror=()=>res(null)})}catch(_){return null}};
+ const getFile=async id=>{const f=await aqui(id);return f||(BD?BD.baixar(id):null)};
  const delFile=async id=>{mem.delete(id);try{const db=await idb();await new Promise(res=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").delete(id);tx.oncomplete=res;tx.onerror=res})}catch(_){}};
  (async()=>{try{if(localStorage.getItem(KEY+":mig-up"))return;const db=await idb();const all=await new Promise(res=>{const q=db.transaction("files").objectStore("files").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])});
   all.forEach(f=>{if(f&&f.page&&!st.records.some(r=>r.type==="upload"&&r.data.file===f.id)){const d=new Date(f.t||Date.now());add("upload",{page:f.page,name:f.name,mime:f.type,size:f.blob?f.blob.size:0,file:f.id,migrated:true},{date:dayKey(d)})}});
   localStorage.setItem(KEY+":mig-up","1");document.dispatchEvent(new Event("fisico:data"))}catch(_){}})();
  const exportJSON=()=>JSON.stringify({app:"fisico",schema:st.schema,exportedAt:new Date().toISOString(),plan:PLAN,records:st.records},null,2);
  const all=()=>st.records.slice();
- return {dayKey,add,find,upsert,remove,putFile,getFile,delFile,all,export:exportJSON};
+ const UM={"workout.set":d=>d.exercise,"pushups.daily":()=>"","sleep.night":()=>"","stretch.session":()=>"","stretch.measure":()=>"","weight.measure":()=>"","supplement.list":d=>d.group};
+ const grupo=v=>UM[v.type]?v.type+"|"+(v.type==="supplement.list"?"":v.date)+"|"+UM[v.type](v.data||{}):null;
+ const vale=(a,b)=>{if(a.type==="sleep.night"){const x=!!a.data.manual,y=!!b.data.manual;if(x!==y)return x?b:a;if(x)return a.at<b.at||(a.at===b.at&&a.id<b.id)?a:b}return a.at>b.at||(a.at===b.at&&a.id>b.id)?a:b};
+ const visiveis=reg=>{const G={},L=[];for(const id in reg){const e=reg[id];if(e.x)continue;const r={id,...e.v},g=grupo(r);if(g)G[g]=G[g]?vale(G[g],r):r;else L.push(r)}return L.concat(Object.values(G)).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:a.id<b.id?-1:1)};
+ const ligar=cfg=>{BD=criarBase({app:"fisico",repo:"carlosdesousancopy/base-apps",pasta:"fisico",pastas:["registros"],local:"fisico:v1:base",
+   arquivo:(k,e)=>"registros/"+String(e.v.date).slice(0,7)+".json",lapide:v=>({type:v.type,date:v.date}),
+   capturar:(poe,tira,b)=>{for(const r of st.records){const t=Date.parse(r.at)||1;poe(r.id,{type:r.type,at:r.at,date:r.date,data:r.data},{t,antigo:t})}
+    for(const id of st.apagados||[]){const e=b.reg[id];if(!e||e.x)continue;const g=grupo(e.v);tira(id);if(g)for(const k in b.reg)if(!b.reg[k].x&&grupo(b.reg[k].v)===g&&!st.records.some(r=>r.id===k))tira(k)}},
+   aplicar:(b,mudou)=>{delete st.apagados;st.records=JSON.parse(JSON.stringify(visiveis(b.reg)));grava();if(mudou)for(const e of["fisico:data","fisico:change"])document.dispatchEvent(new Event(e))},
+   anexos:async g=>{const EXT={"image/jpeg":"jpg","image/png":"png","image/heic":"heic","image/webp":"webp","application/pdf":"pdf"},b=g.b,ja=b.anexos||={};
+    const falta=st.records.filter(r=>r.type==="upload"&&r.data.file&&!ja[r.data.file]);if(!falta.length)return;
+    for(const x of await g.listar("fisico/arquivos"))ja[x.name.split(".")[0]]=x.name;
+    for(const r of falta){const id=r.data.file;if(ja[id])continue;const f=await aqui(id);if(!f||f.size>2e7||!/^[\w-]+$/.test(id))continue;const nome=id+"."+(EXT[r.data.mime]||"bin");
+     try{await g.gravar("fisico/arquivos/"+nome,baseB64(new Uint8Array(await f.arrayBuffer())));ja[id]=nome}catch(e){if(e.tipo!=="conflito")throw e}}
+    localStorage.setItem("fisico:v1:base",JSON.stringify(b))}});
+  const indo={};BD.baixar=id=>indo[id]||=(async()=>{try{if(!BD.estado().ligada||!/^[\w-]+$/.test(id))return null;const ja=BD.dados.anexos||={};if(!ja[id])for(const x of await BD.pedir("GET","/contents/fisico/arquivos"))ja[x.name.split(".")[0]]=x.name;if(!ja[id])return null;
+    const r=st.records.find(x=>x.type==="upload"&&x.data.file===id),f=new Blob([await BD.pedir("GET","/contents/fisico/arquivos/"+ja[id],null,"blob")],{type:r&&r.data.mime||""});await putFile(id,f);return f}catch(_){return null}finally{setTimeout(()=>{delete indo[id]},30000)}})();
+  return BD};
+ const importar=txt=>{let o;try{o=JSON.parse(txt)}catch(_){return{erro:"texto"}}if(!o||o.app!=="fisico"||!Array.isArray(o.records))return{erro:"texto"};let n=0,ja=0;const T=new Set(st.records.map(r=>r.id)),G=new Set(st.records.map(grupo).filter(Boolean));
+  for(const r of o.records){if(!r||typeof r.id!=="string"||!/^[\w-]{1,60}$/.test(r.id)||typeof r.type!=="string"||!/^\d{4}-\d\d-\d\d$/.test(r.date||"")||!Number.isFinite(Date.parse(r.at))||!r.data||typeof r.data!=="object")continue;const g=grupo(r);
+   if(T.has(r.id)||(g&&G.has(g))){ja++;continue}T.add(r.id);if(g)G.add(g);st.records.push({id:r.id,type:r.type,at:r.at,date:r.date,data:r.data});n++}
+  if(n){st.records.sort((a,b)=>a.at<b.at?-1:1);save();document.dispatchEvent(new Event("fisico:data"))}return{n,ja}};
+ return {dayKey,add,find,upsert,remove,putFile,getFile,delFile,all,export:exportJSON,ligar,importar};
 })();
-const SYNC_CONFIG={adapter:null};
-const SyncAdapters={
- http:({baseUrl,headers={}})=>({name:"http",
-  putRecord:async r=>{const x=await fetch(baseUrl+"/records/"+encodeURIComponent(r.id),{method:"PUT",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify({app:"fisico",schema:1,record:r})});if(!x.ok)throw new Error("HTTP "+x.status)},
-  deleteRecord:async id=>{const x=await fetch(baseUrl+"/records/"+encodeURIComponent(id),{method:"DELETE",headers});if(!x.ok&&x.status!==404)throw new Error("HTTP "+x.status)},
-  putFile:async(id,blob,meta)=>{const x=await fetch(baseUrl+"/files/"+encodeURIComponent(id),{method:"PUT",headers:{"Content-Type":(meta&&meta.mime)||"application/octet-stream",...headers},body:blob});if(!x.ok)throw new Error("HTTP "+x.status)}}),
- artifactDb:()=>{let dbP=null,asP=null;const db=()=>dbP||(dbP=window.claude&&window.claude.use?window.claude.use("db"):Promise.resolve(null));
-  const as=()=>asP||(asP=window.claude&&window.claude.use?window.claude.use("assets"):Promise.resolve(null));
-  const need=async f=>{const x=await f();if(!x)throw new Error("indisponível");return x};
-  return {name:"artifactDb",
-  putRecord:async r=>{const d=await need(db);await d.doc("fisico/r-"+r.id).set({app:"fisico",schema:1,record:JSON.parse(JSON.stringify(r))})},
-  deleteRecord:async id=>{const d=await need(db);await d.doc("fisico/r-"+id).delete()},
-  putFile:async(id,blob,meta)=>{const a=await need(as),d=await need(db);const up=await a.upload(blob);await d.doc("fisico/f-"+id).set({file:id,asset:up&&(up.id||up.url)||null,name:meta&&meta.name||"",mime:meta&&meta.mime||"",size:blob.size})}}}
-};
-const Sync=(()=>{
- const KEY="fisico:v1:sync";let s={schema:1,sent:{},files:{},lastOk:null,lastTry:null,lastError:null};
- try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&p.sent)s=Object.assign(s,p)}}catch(_){}
- const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(_){}};
- const rev=r=>{const t=r.at+"|"+JSON.stringify(r.data);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return r.at+"#"+(h>>>0).toString(36)};
- const fileIds=recs=>[...new Set(recs.filter(r=>r.type==="upload"&&r.data&&r.data.file).map(r=>r.data.file))];
- const pending=()=>{const recs=Store.all(),ids=new Set(recs.map(r=>r.id));
-  return {records:recs.filter(r=>s.sent[r.id]!==rev(r)),files:fileIds(recs).filter(f=>!s.files[f]),deletes:Object.keys(s.sent).filter(id=>!ids.has(id))}};
- let running=false;
- const run=async()=>{const ad=SYNC_CONFIG.adapter;if(!ad)return {off:true};if(running)return {busy:true};running=true;s.lastTry=new Date().toISOString();let n=0;
-  try{const recs=Store.all(),p=pending();
-   for(const f of p.files){const r=recs.find(x=>x.type==="upload"&&x.data.file===f);const b=await Store.getFile(f);if(!b){s.files[f]="missing";save();continue}
-    await ad.putFile(f,b,{name:r&&r.data.name,mime:r&&r.data.mime,size:b.size});s.files[f]="sent";save();n++}
-   for(const r of p.records){const v=rev(r);await ad.putRecord(r);s.sent[r.id]=v;save();n++}
-   for(const id of p.deletes){await ad.deleteRecord(id);delete s.sent[id];save();n++}
-   s.lastOk=new Date().toISOString();s.lastError=null;save();return {ok:true,n}}
-  catch(e){s.lastError=String(e&&e.message||e);save();return {ok:false,n,error:s.lastError}}
-  finally{running=false}};
- const state=()=>({on:!!SYNC_CONFIG.adapter,adapter:SYNC_CONFIG.adapter&&SYNC_CONFIG.adapter.name||null,lastOk:s.lastOk,lastTry:s.lastTry,lastError:s.lastError,pending:pending()});
- return {run,state,pending};
-})();
+const BaseFisico=typeof criarBase==="function"?Store.ligar():null;
+window.Store=Store;window.BaseFisico=BaseFisico;
 const wkRaw=planToday("workout");const WK=typeof wkRaw==="string"?PLAN.library.workouts[wkRaw]:wkRaw;const EX=(WK&&WK.items)||[];
 if(WK){$("ficha-flag").textContent="Missão 1";$("ficha-today").textContent=WK.title||(WK.items.length+" exercícios");$("ficha-today").classList.remove("none");$("ficha-src").textContent=PLAN.library.srcMissao1;$("ficha-src").hidden=false;if(WK.note){$("ficha-note").textContent=WK.note;$("ficha-note").hidden=false}}
 const rxOf=e=>e.label?`<span>${e.sets} × </span><span>${esc(e.label)}</span>`:e.unit==="min"?`${e.reps} min`:e.unit==="s"?`${e.sets} × ${e.reps} s = ${e.sets*e.reps} s`:`${e.sets} × ${e.reps} = ${e.sets*e.reps}`;
@@ -1011,7 +1008,7 @@ const drawEx=()=>{let n=0;$("ex").innerHTML=EX.map((e,i)=>{const r=setRec(e),ck=
  $("feitos").textContent=`${n} de ${EX.length} feitos`};
 $("ex").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;const x=EX[+b.dataset.i],r=setRec(x);saveSet(x,{checked:!(r&&r.data.checked)});drawEx()});
 $("ex").addEventListener("input",e=>{const t=e.target;if(!t.id||!t.id.startsWith("rep-"))return;const x=EX[+t.id.slice(4)];saveSet(x,{done:t.value===""?null:+t.value})});
-drawEx();
+drawEx();document.addEventListener("fisico:data",()=>{if(!$("ex").contains(document.activeElement))drawEx()});
 {const wd=new Date().getDay(),L=PLAN.library,lbl=v=>v==="A"?"Treino A":v==="B"?"Treino B":String(v);
  const setT=(id,txt)=>{if(txt!=null){$(id).textContent=txt;$(id).classList.remove("none")}};
  const bk=planToday("bike"),rn=planToday("run"),stv=planToday("stretch"),pu=planToday("pushups");
@@ -1037,7 +1034,7 @@ drawEx();
   M.forEach(r=>{const tr=t.insertRow();tr.insertCell().textContent=r.date.slice(8,10)+"/"+r.date.slice(5,7);tr.insertCell().textContent=r.data.cm+" cm"})};
  $("str-did").addEventListener("click",()=>{const cur=Store.find("stretch.session",r=>r.date===Store.dayKey());if(cur.length)cur.forEach(r=>Store.remove(r.id));else Store.add("stretch.session",{minutes:10});draw()});
  $("str-save").addEventListener("click",()=>{const v=$("str-cm").value.trim().replace(",",".");if(v===""||isNaN(+v)){$("str-ok").textContent="Digite um número.";return}Store.upsert("stretch.measure",()=>true,{cm:+v});$("str-ok").textContent="Medida salva neste aparelho.";$("str-cm").value="";draw()});
- draw();}
+ draw();document.addEventListener("fisico:data",draw);}
 {const T=+$("flex-n").textContent||PLAN.targets.pushupsDaily;
  const fmt=k=>k.slice(8,10)+"/"+k.slice(5,7);
  const draw=()=>{const t=$("flex-log");t.innerHTML="";const L=Store.find("pushups.daily").sort((a,b)=>a.date<b.date?1:-1).slice(0,14);
@@ -1046,7 +1043,7 @@ drawEx();
  const cur=Store.find("pushups.daily",r=>r.date===Store.dayKey())[0];if(cur)$("flex-done").value=cur.data.done;
  $("flex-save").addEventListener("click",()=>{const v=$("flex-done").value.trim();if(v===""||isNaN(+v)){$("flex-ok").textContent="Digite um número.";return}
   Store.upsert("pushups.daily",()=>true,{target:T,done:+v});$("flex-ok").textContent="Dia salvo neste aparelho.";draw()});
- draw();}
+ draw();document.addEventListener("fisico:data",()=>{const c=Store.find("pushups.daily",r=>r.date===Store.dayKey())[0];if(c&&document.activeElement!==$("flex-done"))$("flex-done").value=c.data.done;draw()});}
 {const urls=[];
  const render=async k=>{const box=$("th-"+k);box.innerHTML="";
   const L=Store.find("upload",r=>r.data.page===k).sort((a,b)=>a.at<b.at?1:-1);
@@ -1057,14 +1054,16 @@ drawEx();
    const x=document.createElement("button");x.type="button";x.className="rm";x.textContent="Remover";x.addEventListener("click",async()=>{await Store.delFile(r.data.file);Store.remove(r.id);render(k)});it.appendChild(x);box.appendChild(it)}};
  ["bike","run"].forEach(k=>{$("up-"+k).addEventListener("change",async e=>{for(const f of e.target.files){const id="f-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await Store.putFile(id,f);Store.add("upload",{page:k,name:f.name,mime:f.type,size:f.size,file:id})}e.target.value="";render(k)});render(k)});
  document.addEventListener("fisico:data",()=>{render("bike");render("run")});}
-{const drawSync=()=>{const st=Sync.state(),p=st.pending,b=$("sync-go");
-  $("sync-st").textContent=st.on?"Ligada. Os registros sobem quando você toca em Enviar agora.":"Desligada. Seus registros estão só neste aparelho.";
-  const nr=p.records.length,nf=p.files.length;$("sync-pend").textContent=nr+(nr===1?" registro":" registros")+" e "+nf+(nf===1?" arquivo":" arquivos")+" esperando para subir.";
-  b.disabled=!st.on;if(st.lastError)$("sync-ok").textContent="Não subiu tudo. Tente de novo.";};
- document.addEventListener("fisico:change",drawSync);document.addEventListener("fisico:data",drawSync);
- $("sync-go").addEventListener("click",async()=>{const b=$("sync-go");b.disabled=true;$("sync-ok").textContent="Enviando...";const r=await Sync.run();
-  $("sync-ok").textContent=r.off?"Ainda não há base de dados conectada.":r.busy?"Já está enviando.":r.ok?"Tudo enviado.":"Não subiu tudo. Tente de novo.";drawSync()});
- drawSync();}
+{const B=BaseFisico,AV={rede:"Sem internet. Envio quando voltar.",chave:"O GitHub não aceitou a chave. Ela pode ter vencido: crie outra e salve aqui.",acesso:"Esta chave não enxerga a pasta base-apps. Confira o repositório escolhido na chave.",permissao:"Esta chave lê, mas não grava. Ela precisa de Contents: Read and write.",publico:"A pasta base-apps está pública, então nada foi enviado. Torne-a particular primeiro.",limite:"O GitHub pediu para esperar um pouco. Envio depois.",corrompido:"Não consegui ler o arquivo guardado, então nada foi enviado nem mudado.",versao:"O arquivo guardado é de uma versão mais nova. Feche o app e abra de novo."};
+ const p2=n=>String(n).padStart(2,"0"),draw=()=>{const e=B?B.estado():{ligada:false};$("sync-on").hidden=!e.ligada;$("sync-off").hidden=e.ligada||!B;
+  $("sync-st").textContent=!e.ligada?"Desligada. Seus registros estão só neste aparelho.":e.erro?AV[e.erro]||"O GitHub não respondeu bem. Tento de novo mais tarde.":e.indo&&!e.ok?"Ligando...":e.pendente?"Ligada. Há registros novos esperando para subir.":"Ligada. Tudo guardado na base.";
+  const q=e.ligada&&e.ok?new Date(e.ok):null;$("sync-quando").textContent=q?"Último envio: "+p2(q.getDate())+"/"+p2(q.getMonth()+1)+" às "+p2(q.getHours())+":"+p2(q.getMinutes()):""};
+ if(B)B.aoMudar(draw);
+ $("sync-liga").addEventListener("click",()=>{const v=$("sync-key").value.trim();if(!/^(github_pat_|ghp_)/.test(v)){$("sync-st").textContent="Isso não parece uma chave do GitHub.";return}$("sync-key").value="";B.ligar(v);draw()});
+ $("sync-go").addEventListener("click",()=>B.sincronizar());$("sync-sai").addEventListener("click",()=>B.desligar());
+ $("imp-open").addEventListener("click",()=>{const b=$("imp-box");b.hidden=!b.hidden});
+ $("imp-go").addEventListener("click",()=>{const r=Store.importar($("imp-text").value);$("imp-ok").textContent=r.erro?"Esse texto não é do Exportar dados.":!r.n?"Nada novo: já estava tudo aqui.":r.n===1?"1 registro acrescentado.":r.n+" registros acrescentados.";if(!r.erro)$("imp-text").value=""});
+ draw()}
 $("exp-open").addEventListener("click",()=>{const b=$("exp-box");b.hidden=!b.hidden;if(!b.hidden)$("exp-text").value=Store.export()});
 $("exp-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("exp-text").value);$("exp-ok").textContent="Copiado."}catch(_){$("exp-text").select();$("exp-ok").textContent="Selecione o texto e copie."}});
 const RECIPES=[
@@ -1537,7 +1536,8 @@ upd();setCur(0);showPage(...readHash());
 </script>
 <script>
 {
-const EN={"O alongamento trabalha o corpo todo.":"Stretching works the whole body.",
+const EN={"Guarda os registros na sua pasta particular do GitHub e junta iPhone, iPad e computador. Este aparelho continua com a cópia dele.":"Keeps your records in your private GitHub folder and joins iPhone, iPad and computer. This device keeps its own copy.","Tirar a chave":"Remove the key","Chave do GitHub":"GitHub key","Salvar chave e ligar":"Save key and connect","Ligada. Tudo guardado na base.":"On. Everything is saved in the database.","Isso não parece uma chave do GitHub.":"That does not look like a GitHub key.","Uma cópia dos seus registros em texto, para guardar ou levar a outro aparelho.":"A copy of your records as text, to keep or take to another device.","Importar dados":"Import data","Cole aqui o texto do Exportar dados. Só acrescenta: nada daqui é apagado nem trocado.":"Paste the text from Export data here. It only adds: nothing here is deleted or replaced.","Texto do Exportar dados":"Text from Export data","Juntar aos meus registros":"Add to my records","Sem internet. Envio quando voltar.":"No internet. I will send it when it is back.","O GitHub não aceitou a chave. Ela pode ter vencido: crie outra e salve aqui.":"GitHub did not accept the key. It may have expired: make a new one and save it here.","Esta chave não enxerga a pasta base-apps. Confira o repositório escolhido na chave.":"This key cannot see the folder base-apps. Check the repository chosen for the key.","Esta chave lê, mas não grava. Ela precisa de Contents: Read and write.":"This key can read but not write. It needs Contents: Read and write.","A pasta base-apps está pública, então nada foi enviado. Torne-a particular primeiro.":"The folder base-apps is public, so nothing was sent. Make it private first.","O GitHub pediu para esperar um pouco. Envio depois.":"GitHub asked to wait a little. I will send it later.","Não consegui ler o arquivo guardado, então nada foi enviado nem mudado.":"The saved file could not be read, so nothing was sent or changed.","O arquivo guardado é de uma versão mais nova. Feche o app e abra de novo.":"The saved file is from a newer version. Close the app and open it again.",
+"O alongamento trabalha o corpo todo.":"Stretching works the whole body.",
 "Peito":"Chest","Ombro":"Shoulder","Bíceps":"Biceps","Tríceps":"Triceps","Antebraço":"Forearm","Abdômen":"Abs","Oblíquos":"Obliques","Trapézio":"Trapezius","Costas (dorsal)":"Back (lats)","Atrás do ombro":"Rear shoulder","Lombar":"Lower back","Glúteo":"Glutes","Coxa (quadríceps)":"Thigh (quadriceps)","Posterior da coxa":"Hamstrings","Parte interna da coxa":"Inner thigh","Panturrilha":"Calf","Canela":"Shin","Frente do quadril":"Hip flexors","Pulmões":"Lungs","Fechar":"Close","4x4 · 30 min":"4x4 · 30 min","Zona 2 · 30 min":"Zone 2 · 30 min","Flexões do dia":"Daily push-ups","Boneco em 3D: o que o treino vai trabalhar. Use as setas para girar.":"3D figure: what the workout will train. Use the arrow keys to turn it.","Boneco em 3D transparente: o que os treinos já trabalharam. Use as setas para girar.":"See-through 3D figure: what the workouts have trained. Use the arrow keys to turn it.","Este treino é para o coração.":"This workout is for the heart.","Os pulmões trabalham junto com o coração neste treino.":"The lungs work along with the heart in this workout.","Foco deste treino":"The focus of this workout","Ajuda neste treino":"Helps in this workout","Trabalha de leve neste treino":"Works lightly in this workout","Este treino não pede este músculo.":"This workout does not ask for this muscle.","Pouco trabalhado nos últimos 7 dias":"Worked a little in the last 7 days","Trabalho médio nos últimos 7 dias":"Worked moderately in the last 7 days","Muito trabalhado nos últimos 7 dias":"Worked a lot in the last 7 days","Nenhum cardio registrado ainda.":"No cardio logged yet.","Cardio registrado, mas sem os minutos.":"Cardio logged, but without the minutes.","Nenhum cardio nos últimos 7 dias.":"No cardio in the last 7 days.","Nenhum treino registrado para este músculo ainda.":"No workout logged for this muscle yet.","Nenhum treino nos últimos 7 dias.":"No workout in the last 7 days.","A cor fica completa com 150 minutos na semana, o mínimo de atividade moderada que a OMS recomenda. O movimento é animação, não o seu batimento.":"The colour is full at 150 minutes a week, the minimum of moderate activity the WHO recommends. The movement is an animation, not your heartbeat.","Estimativa pelos treinos que você registrou, não é medição.":"An estimate from the workouts you logged, not a measurement.",
 "Crédito do corpo":"Body credit","Corpo, coração e pulmões dos bonecos e da página Água adaptados de":"Body, heart and lungs of the figures and the Water page adapted from","baseado no BodyParts3D, © The Database Center for Life Science":"based on BodyParts3D, \u00a9 The Database Center for Life Science","A imagem e os modelos adaptados seguem a licença CC BY-SA 4.0.":"The adapted image and models keep the CC BY-SA 4.0 licence.","Constância":"Consistency","Cada quadradinho é um dia.":"Each square is one day.","melhor sequência":"best streak","dias seguidos":"days in a row","dia seguido":"day in a row","sem treino":"no workout","1 treino":"1 workout","2 treinos":"2 workouts","3 ou mais":"3 or more","Toque em outro dia para ver o que você fez.":"Tap another day to see what you did.","Nenhum treino registrado.":"No workout logged.","Nenhum treino registrado ainda.":"No workout logged yet.","seg":"Mon","qua":"Wed","sex":"Fri","dom":"Sun","jan":"Jan","fev":"Feb","mar":"Mar","abr":"Apr","mai":"May","jun":"Jun","jul":"Jul","ago":"Aug","set":"Sep","out":"Oct","nov":"Nov","dez":"Dec",
 "Resultados de água":"Water results","Resultados de peso":"Weight results","Toque numa barra para ver o dia.":"Tap a bar to see the day.","Toque num ponto para ver o dia.":"Tap a point to see the day.","Últimos 7 dias. Linha: meta do dia, 50 ml por kg do peso daquele dia (antes do primeiro peso registrado, vale o primeiro).":"Last 7 days. Line: that day's goal, 50 ml per kg of that day's weight (before the first logged weight, the first one counts).","Só os pesos registrados no app, com data.":"Only weights logged in the app, with a date.","Sem dados ainda":"No data yet",
@@ -1591,7 +1591,7 @@ const EN={"O alongamento trabalha o corpo todo.":"Stretching works the whole bod
 };
 try{(window.FISICO_RECIPES||[]).forEach(r=>{const a=r.pt,b=r.en;EN[a.nome]=b.nome;EN[a.porcao]=b.porcao;a.ing.forEach((x,i)=>EN[x]=b.ing[i]);a.prep.forEach((x,i)=>EN[x]=b.prep[i])})}catch(_){}
 const QM={janeiro:"January",fevereiro:"February","março":"March",abril:"April",maio:"May",junho:"June",julho:"July",agosto:"August",setembro:"September",outubro:"October",novembro:"November",dezembro:"December"},QS={domingo:"Sunday",segunda:"Monday","terça":"Tuesday",quarta:"Wednesday",quinta:"Thursday",sexta:"Friday","sábado":"Saturday"},QT={"força":"strength","flexões":"push-ups",bike:"bike",corrida:"running",caminhada:"walking",alongamento:"stretching"};
-const RX=[[/^(\d+) min de cardio nos últimos 7 dias$/,"$1 min of cardio in the last 7 days"],[/^Último treino: hoje$/,"Last trained: today"],[/^Último treino: (\d\d)\/(\d\d)$/,"Last trained: $2/$1"],[/^1 dia$/,"1 day"],[/^(\d+) dias$/,"$1 days"],[/^(\d+) de (\d+)$/,"$1 of $2"],[/^dias em (\S+)$/,(m,a)=>"days in "+(QM[a]||a)],[/^(Hoje, )?(domingo|segunda|terça|quarta|quinta|sexta|sábado), (\d+) de (\S+)$/i,(m,h,a,b,c)=>(h?"Today, ":"")+QS[a.toLowerCase()]+", "+(QM[c]||c)+" "+b],[/^(Força|Flexões|Bike|Corrida|Caminhada|Alongamento)((, | e )(flexões|bike|corrida|caminhada|alongamento))*$/,m=>{const t=m.split(/, | e /).map(x=>QT[x.toLowerCase()]);t[0]=t[0][0].toUpperCase()+t[0].slice(1);return t.length>1?t.slice(0,-1).join(", ")+" and "+t[t.length-1]:t[0]}],[/^Total: (.+)\. Depois de salvar, não muda\.$/,"Total: $1. It can't be changed after saving."],[/^Noite de (\d\d\/\d\d) salva sem relógio: (.+)\.$/,"Night of $1 saved without the watch: $2."],[/^dormidas em (\d\d\/\d\d), sem relógio$/,"slept on $1, no watch"],[/^(\d\d\/\d\d · .+) · sem relógio, das (\S+) às (\S+)$/,"$1 · no watch, from $2 to $3"],[/^Flexões (\d+)%$/,"Push-ups $1%"],[/^(\d+) de 5 sessões$/,"$1 of 5 sessions"],[/^(\d+)% da meta$/,"$1% of goal"],[/^Faltam ([\d,]+) kg$/,"$1 kg to go"],[/^Nota (\d+)$/,"Score $1"],[/^Últimos 7 dias: (\d+)% da meta diária, de segunda a sexta\.$/,"Last 7 days: $1% of the daily goal, Monday to Friday."],[/^Últimos 7 dias: (\d+) de 5 sessões\.$/,"Last 7 days: $1 of 5 sessions."],[/^Primeira noite: nota (\d+)\. A partir da próxima dá para comparar\.$/,"First night: score $1. From the next one on you can compare."],[/^(Média dos últimos 7 dias: |Última noite: nota )(\d+)\. (.+)$/,(m,a,b,c)=>(a[0]==="M"?"Average of the last 7 days: ":"Last night: score ")+b+". "+c.replace(/^Subiu (\d+) sobre /,"Up $1 on ").replace(/^Caiu (\d+) sobre /,"Down $1 on ").replace("Igual aos 7 dias antes","Same as the 7 days before").replace("Igual à anterior","Same as the one before").replace("os 7 dias antes","the 7 days before").replace("a anterior","the one before")],[/^\d\d\/\d\d · .*Profundo .*$/,m=>m.replace("nota","score").replace("Profundo","Deep").replace("Essencial","Core").replace("Acordado","Awake")],[/^Noite de (\d\d\/\d\d) salva neste aparelho: (.+)\. Já está na Evolução\.$/,"Night of $1 saved on this device: $2. It is in Progress."],[/^meta ([\d,]+) g$/,"goal $1 g"],[/^faltam ([\d,]+) g$/,"$1 g to go"],[/^Hoje · (.+)$/,m=>"Today · "+m.slice(7).replace(" · meta "," · goal ")],[/^(\d\d\/\d\d) · ([\d.]+) ml · meta ([\d.]+) ml$/,"$1 · $2 ml · goal $3 ml"],[/^([\d,]+) kg · último informado$/,"$1 kg · last reported"],[/^(Manhã|Tarde|Noite) · faltam ([\d.]+) ml$/,(m,a,b)=>({"Manhã":"Morning","Tarde":"Afternoon","Noite":"Night"})[a]+" · "+b+" ml to go"],[/^de ([\d.]+) kcal · faltam ([\d.]+)$/,"of $1 kcal · $2 to go"],[/^(.+) · ([\d.]+) kcal$/,"$1 · $2 kcal"],[/^proteína · meta (.+) g$/,"protein · goal $1 g"],[/^carboidrato · meta (.+) g$/,"carbs · goal $1 g"],[/^gordura · meta (.+) g$/,"fat · goal $1 g"],[/^Meta: ([\d.,]+) ml · faltam ([\d.,]+) ml$/,"Goal: $1 ml · $2 ml to go"],[/^Meta: ([\d.,]+) kg$/,"Goal: $1 kg"],[/^(\d+) exercícios$/,"$1 exercises"],[/^(\d+) de (\d+) feitos$/,"$1 of $2 done"],[/^(\d+)% da meta$/,"$1% of target"],[/^(\d+) registros? e (\d+) arquivos? esperando para subir\.$/,(m,a,b)=>a+(a==="1"?" record":" records")+" and "+b+(b==="1"?" file":" files")+" waiting to upload."]];
+const RX=[[/^Último envio: (\d\d)\/(\d\d) às (\d\d:\d\d)$/,"Last sent: $2/$1 at $3"],[/^(\d+) registros acrescentados\.$/,"$1 records added."],[/^(\d+) min de cardio nos últimos 7 dias$/,"$1 min of cardio in the last 7 days"],[/^Último treino: hoje$/,"Last trained: today"],[/^Último treino: (\d\d)\/(\d\d)$/,"Last trained: $2/$1"],[/^1 dia$/,"1 day"],[/^(\d+) dias$/,"$1 days"],[/^(\d+) de (\d+)$/,"$1 of $2"],[/^dias em (\S+)$/,(m,a)=>"days in "+(QM[a]||a)],[/^(Hoje, )?(domingo|segunda|terça|quarta|quinta|sexta|sábado), (\d+) de (\S+)$/i,(m,h,a,b,c)=>(h?"Today, ":"")+QS[a.toLowerCase()]+", "+(QM[c]||c)+" "+b],[/^(Força|Flexões|Bike|Corrida|Caminhada|Alongamento)((, | e )(flexões|bike|corrida|caminhada|alongamento))*$/,m=>{const t=m.split(/, | e /).map(x=>QT[x.toLowerCase()]);t[0]=t[0][0].toUpperCase()+t[0].slice(1);return t.length>1?t.slice(0,-1).join(", ")+" and "+t[t.length-1]:t[0]}],[/^Total: (.+)\. Depois de salvar, não muda\.$/,"Total: $1. It can't be changed after saving."],[/^Noite de (\d\d\/\d\d) salva sem relógio: (.+)\.$/,"Night of $1 saved without the watch: $2."],[/^dormidas em (\d\d\/\d\d), sem relógio$/,"slept on $1, no watch"],[/^(\d\d\/\d\d · .+) · sem relógio, das (\S+) às (\S+)$/,"$1 · no watch, from $2 to $3"],[/^Flexões (\d+)%$/,"Push-ups $1%"],[/^(\d+) de 5 sessões$/,"$1 of 5 sessions"],[/^(\d+)% da meta$/,"$1% of goal"],[/^Faltam ([\d,]+) kg$/,"$1 kg to go"],[/^Nota (\d+)$/,"Score $1"],[/^Últimos 7 dias: (\d+)% da meta diária, de segunda a sexta\.$/,"Last 7 days: $1% of the daily goal, Monday to Friday."],[/^Últimos 7 dias: (\d+) de 5 sessões\.$/,"Last 7 days: $1 of 5 sessions."],[/^Primeira noite: nota (\d+)\. A partir da próxima dá para comparar\.$/,"First night: score $1. From the next one on you can compare."],[/^(Média dos últimos 7 dias: |Última noite: nota )(\d+)\. (.+)$/,(m,a,b,c)=>(a[0]==="M"?"Average of the last 7 days: ":"Last night: score ")+b+". "+c.replace(/^Subiu (\d+) sobre /,"Up $1 on ").replace(/^Caiu (\d+) sobre /,"Down $1 on ").replace("Igual aos 7 dias antes","Same as the 7 days before").replace("Igual à anterior","Same as the one before").replace("os 7 dias antes","the 7 days before").replace("a anterior","the one before")],[/^\d\d\/\d\d · .*Profundo .*$/,m=>m.replace("nota","score").replace("Profundo","Deep").replace("Essencial","Core").replace("Acordado","Awake")],[/^Noite de (\d\d\/\d\d) salva neste aparelho: (.+)\. Já está na Evolução\.$/,"Night of $1 saved on this device: $2. It is in Progress."],[/^meta ([\d,]+) g$/,"goal $1 g"],[/^faltam ([\d,]+) g$/,"$1 g to go"],[/^Hoje · (.+)$/,m=>"Today · "+m.slice(7).replace(" · meta "," · goal ")],[/^(\d\d\/\d\d) · ([\d.]+) ml · meta ([\d.]+) ml$/,"$1 · $2 ml · goal $3 ml"],[/^([\d,]+) kg · último informado$/,"$1 kg · last reported"],[/^(Manhã|Tarde|Noite) · faltam ([\d.]+) ml$/,(m,a,b)=>({"Manhã":"Morning","Tarde":"Afternoon","Noite":"Night"})[a]+" · "+b+" ml to go"],[/^de ([\d.]+) kcal · faltam ([\d.]+)$/,"of $1 kcal · $2 to go"],[/^(.+) · ([\d.]+) kcal$/,"$1 · $2 kcal"],[/^proteína · meta (.+) g$/,"protein · goal $1 g"],[/^carboidrato · meta (.+) g$/,"carbs · goal $1 g"],[/^gordura · meta (.+) g$/,"fat · goal $1 g"],[/^Meta: ([\d.,]+) ml · faltam ([\d.,]+) ml$/,"Goal: $1 ml · $2 ml to go"],[/^Meta: ([\d.,]+) kg$/,"Goal: $1 kg"],[/^(\d+) exercícios$/,"$1 exercises"],[/^(\d+) de (\d+) feitos$/,"$1 of $2 done"],[/^(\d+)% da meta$/,"$1% of target"],[/^(\d+) registros? e (\d+) arquivos? esperando para subir\.$/,(m,a,b)=>a+(a==="1"?" record":" records")+" and "+b+(b==="1"?" file":" files")+" waiting to upload."]];
 const DAYS={pt:["S","T","Q","Q","S","S","D"],en:["M","T","W","T","F","S","S"]};
 const tr=t=>{const k=t.trim();if(!k)return null;let v=EN[k];if(v==null)for(const [r,x] of RX)if(r.test(k)){v=k.replace(r,x);break}return v==null?null:t.replace(k,v)};
 const oT=new WeakMap(),oA=new WeakMap();let lang="pt",busy=false;
@@ -1622,8 +1622,10 @@ set(saved==="en"?"en":"pt");
   var $=function(i){return document.getElementById(i)};
   if(!$('np-calorias'))return;
   var KM='ncal-meta-kcal',KX=function(){return 'ncal-extra-'+new Date().toLocaleDateString('sv')};
-  function get(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}}
-  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function extras(){return Store.find('kcal.extra',function(r){return r.date===Store.dayKey()})}
+  function get(k){if(k===KM){var L=Store.find('kcal.goal').sort(function(a,b){return a.at<b.at?1:-1});return L[0]?+L[0].data.kcal||0:0}return extras().reduce(function(s,r){return s+(+r.data.kcal||0)},0)}
+  try{if(!localStorage.getItem('ncal-mig')){var m0=+localStorage.getItem(KM)||0;if(m0)Store.add('kcal.goal',{kcal:m0,migrated:true});
+    Object.keys(localStorage).forEach(function(k){var d=/^ncal-extra-(\d{4}-\d\d-\d\d)$/.exec(k),v=d&&+localStorage.getItem(k);if(v)Store.add('kcal.extra',{kcal:v,migrated:true},{date:d[1]})});localStorage.setItem('ncal-mig','1')}}catch(e){}
   function fmt(v){return Math.round(v).toLocaleString('pt-BR')}
   function draw(){
     var base=parseInt(($('ncal-n').textContent||'').replace(/\D/g,''))||0,ex=get(KX()),tot=base+ex,m=get(KM),st=$('ncal-st');
@@ -1639,9 +1641,10 @@ set(saved==="en"?"en":"pt");
     if(m&&!$('ncal-m').value)$('ncal-m').value=m;
   }
   document.addEventListener('visibilitychange',draw);
-  $('ncal-m-save').addEventListener('click',function(){var v=parseInt($('ncal-m').value);if(v>0){set(KM,v);draw()}});
-  $('ncal-add-btn').addEventListener('click',function(){var v=parseInt($('ncal-add').value);if(v>0){set(KX(),get(KX())+v);$('ncal-add').value='';draw()}});
-  $('ncal-zero').addEventListener('click',function(){set(KX(),0);draw()});
+  $('ncal-m-save').addEventListener('click',function(){var v=parseInt($('ncal-m').value);if(v>0){Store.add('kcal.goal',{kcal:v});draw()}});
+  $('ncal-add-btn').addEventListener('click',function(){var v=parseInt($('ncal-add').value);if(v>0){Store.add('kcal.extra',{kcal:v});$('ncal-add').value='';draw()}});
+  $('ncal-zero').addEventListener('click',function(){extras().forEach(function(r){Store.remove(r.id)});draw()});
+  document.addEventListener('fisico:data',draw);
   new MutationObserver(draw).observe($('ncal-n'),{childList:true,characterData:true,subtree:true});
   draw();
 })();
@@ -1653,5 +1656,6 @@ set(saved==="en"?"en":"pt");
   if('serviceWorker' in navigator&&!window.claude&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>
+<script>if(window.BaseFisico)BaseFisico.iniciar()</script>
 </body>
 </html>
