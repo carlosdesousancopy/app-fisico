@@ -1,8 +1,8 @@
 // Guarda o app no aparelho para abrir sem internet.
 // Ao publicar uma versão nova, suba o número de VERSION.
-const VERSION = 'fisico-v6';
+const VERSION = 'fisico-v7';
 // Leitor do print do sono: grande (7 MB), entra só no primeiro uso e não é baixado de novo a cada versão do app. Mudou o leitor, sobe LEITOR.
-const LEITOR = 'fisico-leitor-1';
+const LEITOR = 'fisico-leitor-2';
 const ASSETS = ['./', './base.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/cinzel-latin.woff2', './fonts/cinzel-latin-ext.woff2',
